@@ -2,3 +2,6 @@
 .env*
 *.xlsx
 *.zip
+
+# Personal Day Dot backups
+day-dot-2027-backup*.json

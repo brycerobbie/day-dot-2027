@@ -831,7 +831,7 @@ button:not(:disabled):active,
 .logpanel .keys .key:active,.mpick:active,.ytile:active{transform:scale(.97)}
 /* Summaries: plain coloured dots, no icons (icons stay in the logger) */
 #page .band .dot svg{display:none}
-</style></head><body><div class="outer"><header id="header"></header><main><section class="sheetSide"><div id="logcard"></div><div id="page"></div></section></main><section id="backup" class="backup" aria-label="Backup" hidden><p><b>Backup</b>Your hours are saved in this browser only. Save a file to keep them safe or move them to another device.</p><div class="backup-tools"><button type="button" class="quick" onclick="saveBackup()">Save a backup</button><button type="button" class="quick" onclick="$('backupFile').click()">Load a backup</button><input id="backupFile" type="file" accept=".json,application/json" aria-label="Backup file" hidden></div></section><footer class="credit"><a href="https://www.instagram.com/bryrobbie/" target="_blank" rel="noopener"><span class="credit-dot" aria-hidden="true"></span>Day Dot · made by <b>Bryce Robbie</b> <span class="credit-handle">@bryrobbie</span></a></footer></div>
+</style></head><body><div class="outer"><header id="header"></header><main><section class="sheetSide"><div id="logcard"></div><div id="page"></div></section></main><section id="backup" class="backup" aria-label="Backup" hidden><p><b>Backup</b>Your hours are saved in this browser only. A backup file keeps them safe or moves them to another device. It isn't encrypted, so keep it private.</p><div class="backup-tools"><button type="button" class="quick" onclick="saveBackup()">Save a backup</button><button type="button" class="quick" onclick="$('backupFile').click()">Load a backup</button><input id="backupFile" type="file" accept=".json,application/json" aria-label="Backup file" hidden></div></section><footer class="credit"><a href="https://www.instagram.com/bryrobbie/" target="_blank" rel="noopener"><span class="credit-dot" aria-hidden="true"></span>Day Dot · made by <b>Bryce Robbie</b> <span class="credit-handle">@bryrobbie</span></a></footer></div>
 <dialog id="modal" aria-labelledby="mt"></dialog>
 <script>
 const $=id=>document.getElementById(id), seq=(n,f=i=>i)=>Array.from({length:Math.max(0,n)},(_,i)=>f(i)),join=(n,f)=>seq(n,f).join(''),sum=a=>a.reduce((t,x)=>t+x,0)
@@ -1134,7 +1134,10 @@ const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)+'h',period=()=>['week','month
 function compute(){
  let a=mode===2?0:mode===1?anchor-dom(anchor)+1:Math.max(0,anchor-weekday(anchor))
  let b=mode===2?364:mode===1?a+new Date(Date.UTC(2027,month(anchor)+1,0)).getUTCDate()-1:Math.min(364,anchor+6-weekday(anchor))
- let days=seq(Math.min(day,b)-a+1,i=>a+i),c=counts(a,b),filled=sum(c),missing=c[-1],left=c[-2],full=!missing&&!left
+ // Days up to today, or to the last day filled in ahead. A period still ahead and empty shows all its days.
+ let last=b;while(last>=a&&last>day&&!logged(last,last))last--
+ if(last<a)last=b
+ let days=seq(last-a+1,i=>a+i),c=counts(a,b),filled=sum(c),missing=c[-1],left=c[-2],full=!missing&&!left
  let cmp=full&&(mode===2||a>=28&&!counts(a-28,a-1)[-1]),ref=cat.map(()=>0),current=c
  if(cmp&&mode===2){ref=counts(3,30);current=counts(332,359)}
  else if(cmp){for(let d of days)for(let w=1;w<=4;w++){let t=a+(d-a)%7-7*w,run=counts(t,t);ref=ref.map((x,i)=>x+run[i]/4)}}
@@ -1146,9 +1149,9 @@ function compute(){
  if(!cmp&&a<28&&(mode!==2||day<28))tip+=(tip?'. ':'')+'Four full weeks needed for comparisons'
  else if(!cmp&&mode!==2)tip+=(tip?'. ':'')+'Complete periods only'
  let o=total(c)
- let title=[stamp(a,b)+' 2027',months[month(a)]+' 2027',day===364?'January – December 2027':'1 Jan – '+short(day)+' 2027'][mode]
+ let title=[stamp(a,b)+' 2027',months[month(a)]+' 2027','January – December 2027'][mode]
  let reason=mode===2?'Last four full weeks vs first four':'Compared with the previous four weeks'+(mode===1?', matched by weekday':'')
- return {a,b,c,days,filled,missing,left,cmp,ref,current,diff,change,order,top,up,down,normal,nights,avg,bed:nights.length?spread('bed'):'—',wake:nights.length?spread('wake'):'—',tip,o,title,reason}
+ return {a,b,c,last,days,filled,missing,left,cmp,ref,current,diff,change,order,top,up,down,normal,nights,avg,bed:nights.length?spread('bed'):'—',wake:nights.length?spread('wake'):'—',tip,o,title,reason}
 }
 function move(n){
  if(mode===0){selectedDate=anchor=Math.min(364,Math.max(0,selectedInPeriod(stats)+7*n))}
@@ -1245,18 +1248,18 @@ function insights(s){
 
 const weekStart=d=>d-weekday(d)
 function weekName(d){
- if(!started)return 'First week'
- const offset=ended?-2:(weekStart(d)-weekStart(day))/7
+ if(!started&&weekStart(d)<=0)return 'First week'
+ const offset=ended||!started?-2:(weekStart(d)-weekStart(day))/7
  return offset===0?'This week':offset===-1?'Last week':'Week of '+short(Math.max(0,weekStart(d)))
 }
 function selectedInPeriod(s){
- if(selectedDate>=s.a&&selectedDate<=Math.min(day,s.b))return selectedDate
- return Math.min(day,s.b,Math.max(s.a,anchor))
+ if(selectedDate>=s.a&&selectedDate<=s.b)return selectedDate
+ return Math.min(s.b,Math.max(s.a,anchor))
 }
 function weekControls(d,inDetail=false){
  const from=weekStart(d),to=from+6
  let prev=inDetail?'goDay('+Math.max(0,d-7)+',true)':'move(-1)'
- let next=inDetail?'goDay('+Math.min(day,d+7)+',true)':'move(1)'
+ let next=inDetail?'goDay('+Math.min(364,d+7)+',true)':'move(1)'
  const cal=btn(ico('calendar',19),'calendar('+d+','+inDetail+')','plain calendarBtn','Choose date')
  return '<div class="week-title"><div><h2>'+weekName(d)+'</h2><small>'+stamp(Math.max(0,from),Math.min(364,to))+' 2027</small></div><div class="row">'+arrow('back',prev,'Previous week',from<=0)+arrow('next',next,'Next week',to>=364)+cal+'</div></div>'
 }
@@ -1265,7 +1268,7 @@ function dates(d,inDetail=false){
  return '<div class="date-strip" role="group" aria-label="Select a day">'+join(7,i=>{
   const x=from+i
   if(x<0||x>364)return '<span class="date-pill absent" aria-hidden="true"></span>'
-  return btn('<span>'+wd[i]+'</span><b>'+dom(x)+'</b>','goDay('+x+','+inDetail+')','date-pill',long(x)+(x===day&&started&&!ended?' · Today':''),'data-day="'+x+'" aria-pressed="'+(x===d&&started)+'"'+'')
+  return btn('<span>'+wd[i]+'</span><b>'+dom(x)+'</b>','goDay('+x+','+inDetail+')','date-pill',long(x)+(x===day&&started&&!ended?' · Today':''),'data-day="'+x+'" aria-pressed="'+(x===d&&(started||inDetail))+'"'+'')
  })+'</div>'
 }
 function goDay(d,inDetail=false){
@@ -1275,7 +1278,7 @@ function goDay(d,inDetail=false){
  if(mode===1&&!inDetail)anchor=d
  if((!inDetail||!returnTo)&&(d<stats.a||d>stats.b))draw()
  openDay(d,inDetail?returnTo:'')
- if(inDetail)popup.querySelector('.date-pill[aria-pressed="true"]').focus({preventScroll:true})
+ if(inDetail)popup.querySelector('.date-pill[aria-pressed="true"]')?.focus({preventScroll:true})
 }
 // Pickers. Week view and the day sheet: a month of days, each ringed by how much of it is logged.
 // Month view: the 12 month names. The title of the day grid opens the month names too.
@@ -1350,7 +1353,7 @@ function evidence(type,k=-1){
  if(type===1)text='<p>Each night is listed by the morning it ended. Only sleep with a recorded start and finish counts.</p>'+s.nights.map(n=>dayLink(n.d,range(n.bed,n.wake)+' · '+n.len+'h',back)).join('')+btn('Review all days','showDays()','link')
  else{
  if(type===3)text='<p>'+pat.words+'. The list shows the most frequent entry at each hour.</p>'+join(24,h=>{let a=pat.hist[h],m=Math.max(...a),j=a.indexOf(m);return '<div class="amount">'+dot(m?j:-1)+'<span>'+clock(h)+' · '+(m?cat[j]:'No entry')+'</span><small>'+m+' days</small></div>'})
- if(type===0)text='<p>'+ (k<0?hrs(s.o)+' of your own. Sleep, work and getting ready are excluded.':hrs(s.c[k])+' logged for '+names[k].toLowerCase()+'.')+'</p>'
+ if(type===0)text='<p>'+ (k<0?hrs(s.o)+' of your own. Sleep and work are excluded.':hrs(s.c[k])+' logged for '+names[k].toLowerCase()+'.')+'</p>'
  if(s.cmp&&type!==3){
  text+='<p>'+s.reason+'.'+(mode===2?'':' Changes are rounded to whole hours.')+'</p>'
  let compare=(x,a,b)=>'<div class="spread" style="padding:6px 0"><span>'+x+'</span><span class="number">'+(+a.toFixed(1))+'h → '+b+'h</span></div>'
@@ -1359,7 +1362,7 @@ function evidence(type,k=-1){
  }else if(type===2)text='<p>'+s.tip+'</p>'
  let list=(a,b,label)=>'<div class="cap">'+label+'</div>'+seq(b-a+1,i=>{let d=a+i,c=counts(d,d),value=k>=0?c[k]+'h':type===2&&s.cmp?cat[s.up]+' '+c[s.up]+'h':type===3?cat[pat.k]+' '+c[pat.k]+'h':total(c)+'h of your own';return dayLink(d,value,back)}).join('')
  if(s.cmp&&type!==3)text+=mode===2?list(3,30,'First four weeks')+list(332,359,'Last four weeks'):list(s.a-28,s.a-1,'Previous four weeks')
- text+=list(s.a,Math.min(day,s.b),'Days in this '+period())
+ text+=list(s.a,s.last,'Days in this '+period())
  }
  modal(title,text)
 }
@@ -1595,8 +1598,8 @@ function restore(kept){
  if(!kept||typeof kept!=='object')return
  const whole=(v,most)=>Number.isInteger(v)&&v>=0&&v<=most
  if(whole(kept.mode,2))mode=kept.mode
- if(whole(kept.anchor,day))anchor=kept.anchor
- if(whole(kept.selectedDate,day))selectedDate=kept.selectedDate
+ if(whole(kept.anchor,364))anchor=kept.anchor
+ if(whole(kept.selectedDate,364))selectedDate=kept.selectedDate
  if(whole(kept.chartMode,1))chartMode=kept.chartMode
 }
 function boot(kept){

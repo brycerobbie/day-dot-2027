@@ -54,6 +54,8 @@ Then tap a category for each hour. To fix one, tap its dot and choose again. You
 
 ## Where your hours are kept
 
+**In a browser, your entries are stored on your own device, and nowhere else. They aren't encrypted, and neither are backup files.** Anyone who can use your browser, or open a backup, can read them.
+
 | How you use it | Where the hours are saved |
 |---|---|
 | The live page, your own web address or a downloaded file | In that browser, on that device |
@@ -74,7 +76,7 @@ These buttons are at the bottom of the page when you use it in a browser.
 
 Loading adds the backup's hours to what's already there. If an hour is different in each place, Day Dot asks which to keep. **Undo** takes the whole load back until you close or reload the page.
 
-The file isn't encrypted, so keep it somewhere private.
+The file isn't encrypted, so keep it somewhere private. If you fork this repo, don't add your backup to it. Files with the original backup name are ignored by Git, but uploading one through the GitHub website skips that check.
 
 ## Make it yours
 
