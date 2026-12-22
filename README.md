@@ -2,6 +2,8 @@
 
 **A numerical journal for 2027. One coloured dot for every hour of your year.**
 
+### [Open Day Dot →](https://brycerobbie.github.io/day-dot-2027/)
+
 ![Day Dot 2027, showing a sample week as rows of coloured dots](docs/cover.jpg)
 
 Tap a category, and the hour is logged. Do that through the year and you can see where all 8,760 hours went: how much you slept and worked, and how much of the time was your own.
@@ -43,9 +45,10 @@ All the hours in these pictures are made up.
 
 Pick one:
 
-1. **On your computer.** Download [`index.html`](index.html) and open it in a browser.
-2. **On your own web address.** Fork this repo, open **Settings → Pages**, choose **Deploy from a branch**, then pick `main` and save. GitHub gives you a link that works on your phone too.
-3. **In Claude.** Open the [Day Dot template](https://claude.ai/artifact/Rp54ahe6WwUJuCm15C2abw) and make your own copy.
+1. **Right now.** Open the [live page](https://brycerobbie.github.io/day-dot-2027/) on your phone or computer. You get your own blank tracker.
+2. **On your computer.** Download [`index.html`](index.html) and open it in a browser.
+3. **On your own web address.** Fork this repo, open **Settings → Pages**, choose **Deploy from a branch**, then pick `main` and save. GitHub gives you a link that works on your phone too.
+4. **In Claude.** Open the [Day Dot template](https://claude.ai/artifact/Rp54ahe6WwUJuCm15C2abw) and make your own copy.
 
 Then tap a category for each hour. To fix one, tap its dot and choose again. You can fill in any day of 2027, including days ahead.
 
@@ -53,7 +56,7 @@ Then tap a category for each hour. To fix one, tap its dot and choose again. You
 
 | How you use it | Where the hours are saved |
 |---|---|
-| Browser or GitHub Pages | In that browser, on that device |
+| The live page, your own web address or a downloaded file | In that browser, on that device |
 | Your own copy in Claude | In that copy's private storage |
 
 - In a browser, your hours are never sent anywhere. The page's security policy blocks its own network requests.
