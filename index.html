@@ -682,6 +682,19 @@ button:not(:disabled):active,
 .modal .logger b{font-family:var(--round);font-weight:725}
 @media(prefers-reduced-transparency:reduce){.modal .keys .key{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--soft)}}
 
+/* Backup: save the hours to a file, or load them from one */
+.backup{display:flex;align-items:center;justify-content:space-between;gap:var(--s3) var(--s4);flex-wrap:wrap;max-width:754px;margin:var(--s4) auto 0;padding:var(--s4) var(--s5);border-radius:24px;
+  background:var(--lg-nest);box-shadow:inset 0 0 0 1px var(--lg-nest-line),inset 0 1px 0 var(--lg-rim);
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.backup[hidden]{display:none}
+.backup p{margin:0;flex:1 1 260px;color:var(--ink);font:500 13px/1.45 var(--sans)}
+.backup b{display:block;font:700 15px/1.3 var(--round)}
+.backup-tools,.backup-choice{display:flex;gap:var(--s2);flex-wrap:wrap}
+.backup .quick,.backup-choice .quick{min-height:44px;padding:0 14px;color:var(--ink);transition:transform 160ms var(--ease-out)}
+.backup .quick:active,.backup-choice .quick:active{transform:scale(.97)}
+.backup-choice{margin-top:var(--s4)}
+@media(max-width:620px){.backup-tools{width:100%}}
+
 /* Credit: a small glass pill under the page */
 .credit{display:flex;justify-content:center;margin:22px auto 34px;max-width:754px}
 .credit a{display:inline-flex;align-items:center;gap:7px;padding:7px 14px 7px 10px;border-radius:999px;
@@ -818,7 +831,7 @@ button:not(:disabled):active,
 .logpanel .keys .key:active,.mpick:active,.ytile:active{transform:scale(.97)}
 /* Summaries: plain coloured dots, no icons (icons stay in the logger) */
 #page .band .dot svg{display:none}
-</style></head><body><div class="outer"><header id="header"></header><main><section class="sheetSide"><div id="logcard"></div><div id="page"></div></section></main><footer class="credit"><a href="https://www.instagram.com/bryrobbie/" target="_blank" rel="noopener"><span class="credit-dot" aria-hidden="true"></span>Day Dot · made by <b>Bryce Robbie</b> <span class="credit-handle">@bryrobbie</span></a></footer></div>
+</style></head><body><div class="outer"><header id="header"></header><main><section class="sheetSide"><div id="logcard"></div><div id="page"></div></section></main><section id="backup" class="backup" aria-label="Backup" hidden><p><b>Backup</b>Your hours are saved in this browser only. Save a file to keep them safe or move them to another device.</p><div class="backup-tools"><button type="button" class="quick" onclick="saveBackup()">Save a backup</button><button type="button" class="quick" onclick="$('backupFile').click()">Load a backup</button><input id="backupFile" type="file" accept=".json,application/json" aria-label="Backup file" hidden></div></section><footer class="credit"><a href="https://www.instagram.com/bryrobbie/" target="_blank" rel="noopener"><span class="credit-dot" aria-hidden="true"></span>Day Dot · made by <b>Bryce Robbie</b> <span class="credit-handle">@bryrobbie</span></a></footer></div>
 <dialog id="modal" aria-labelledby="mt"></dialog>
 <script>
 const $=id=>document.getElementById(id), seq=(n,f=i=>i)=>Array.from({length:Math.max(0,n)},(_,i)=>f(i)),join=(n,f)=>seq(n,f).join(''),sum=a=>a.reduce((t,x)=>t+x,0)
@@ -1512,6 +1525,65 @@ popup.addEventListener('close',()=>{
  if(at&&at!==document.body&&at.isConnected&&!popup.contains(at))return
  ;(marked(cameFrom)||document.querySelector('#page .date-pill[aria-pressed="true"]:not(:disabled)'))?.focus({preventScroll:true})
 })
+
+/* ── Backup ───────────────────────────────────────────────────────────────────
+   Shown only where the hours live in this browser. A backup is a JSON file:
+   {app, version, savedAt, days:{"2027-MM-DD": 24-character row}}. Empty hours in a backup
+   never clear an hour here. Loading is one action, so Undo puts everything back. */
+async function saveBackup(){
+ const days={};let n=0
+ for(let d=0;d<365;d++){const row=rowOf(d),filled=row.replace(/-/g,'').length;if(filled){days[keyOf(d)]=row;n+=filled}}
+ if(!n){tell('Nothing to back up yet. Log an hour first.');return}
+ const t=new Date(),two=x=>String(x).padStart(2,'0')
+ const name='day-dot-2027-backup-'+t.getFullYear()+'-'+two(t.getMonth()+1)+'-'+two(t.getDate())+'.json'
+ const file=new File([JSON.stringify({app:'Day Dot 2027',version:1,savedAt:t.toISOString(),days},null,1)],name,{type:'application/json'})
+ // Phones: the share sheet can save to Files or send to another device. Everywhere else: a download.
+ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
+  try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}
+ }
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(file);a.download=name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ tell('Backup of '+hrs(n)+' sent to your downloads.')
+}
+// The file is untrusted: only real 2027 dates with a valid 24-character row are read.
+function readBackup(text){
+ let v;try{v=JSON.parse(text)}catch(e){return null}
+ if(!v||v.app!=='Day Dot 2027'||v.version!==1||!v.days||typeof v.days!=='object')return null
+ const found=[]
+ for(const [key,row] of Object.entries(v.days)){
+  const d=dayOf(key)
+  if(d<0||typeof row!=='string'||!/^[-0-9ab]{24}$/.test(row))return null
+  for(let h=0;h<24;h++)if(row[h]!=='-')found.push([d*24+h,CODES.indexOf(row[h])])
+ }
+ return found.length?found:null
+}
+let offered=null
+async function loadBackup(file){
+ let found=null
+ try{if(file.size<1e6)found=readBackup(await file.text())}catch(e){}
+ if(!found){tell("That file isn't a Day Dot 2027 backup. Nothing was changed.");return}
+ if(!writable()){tell("Your hours can't be changed right now. Nothing was loaded.");return}
+ const fresh=found.filter(([i])=>saved[i]<0),clash=found.filter(([i,k])=>saved[i]>=0&&saved[i]!==k)
+ if(!clash.length){applyBackup(fresh);return}
+ offered={fresh,clash}
+ modal('Load a backup','<p>'+hrs(clash.length)+(clash.length===1?' is':' are')+' different in the backup. Which should Day Dot keep?</p>'+(fresh.length?'<p class="hint">The backup also has '+hrs(fresh.length)+' that '+(fresh.length===1?'is':'are')+' empty here. '+(fresh.length===1?'It gets':'They get')+' added either way.</p>':'')+'<div class="backup-choice">'+btn('Use the backup','chooseBackup(true)','quick')+btn("Keep what's here",'chooseBackup(false)','quick')+'</div>')
+}
+function chooseBackup(replace){
+ const o=offered;offered=null;popup.close()
+ if(o)applyBackup(replace?o.fresh.concat(o.clash):o.fresh)
+}
+function applyBackup(writes){
+ if(!writes.length){tell('Nothing to add. These hours are already here.');return}
+ const previous=writes.map(([i])=>[i,Math.max(-1,saved[i])])
+ undo.push(previous)
+ for(const [i,k] of writes)data[i]=shown(i,k)
+ commit(writes,()=>{previous.failed=true;const at=undo.indexOf(previous);if(at>=0)undo.splice(at,1)})
+ refresh()
+ tell('Loaded '+hrs(writes.length)+' from the backup. Undo takes them out again.')
+}
+if(!TEST&&!window.claude)$('backup').hidden=false
+$('backupFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)loadBackup(f)})
 
 // Boot: the current week, with Pie unless Dots was the remembered choice.
 saved=new Array(8760).fill(-1);undo=[];mode=0

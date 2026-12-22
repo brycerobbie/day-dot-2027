@@ -58,8 +58,20 @@ Then tap a category for each hour. To fix one, tap its dot and choose again. You
 
 - In a browser, your hours are never sent anywhere. The page's security policy blocks its own network requests.
 - Hosting the page publicly shares the empty tracker, not your hours.
-- Hours don't sync between browsers or devices.
-- Clearing your browser's site data deletes them, and there's no export or backup yet. Some browsers also clear data for sites you haven't opened in a while.
+- Every tap saves straight away. Come back to the same page in the same browser and your hours are there.
+- Hours don't sync between browsers or devices by themselves. Use a backup file to move them.
+- Clearing your browser's site data deletes them. Some browsers also clear data for sites you haven't opened in a while, so save a backup now and then.
+
+### Back up or move your hours
+
+These buttons are at the bottom of the page when you use it in a browser.
+
+1. Choose **Save a backup**. You get one small file with all your hours. On a phone, you can save it to your files or send it to another device.
+2. On the other device, open Day Dot and choose **Load a backup**.
+
+Loading adds the backup's hours to what's already there. If an hour is different in each place, Day Dot asks which to keep. **Undo** takes the whole load back until you close or reload the page.
+
+The file isn't encrypted, so keep it somewhere private.
 
 ## Make it yours
 
